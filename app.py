@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, Tuple
 from cryptography.fernet import Fernet, InvalidToken
+from font_size_control import FontSizeController
 
 # Configure logging
 DATA_DIR = Path.home() / "FLAT-data"
@@ -275,6 +276,14 @@ def main(page: ft.Page):
     storage = PersistentStorage()
     logger.info("FLAT application started")
 
+    font_size = FontSizeController(
+        page,
+        load_percent=lambda: storage.get_ui_state("font_scale_percent", "100"),
+        save_percent=lambda value: storage.set_ui_state("font_scale_percent", value),
+        logger=logger,
+    )
+    sized_text = font_size.sized_text
+
     # ------------------------------------------------------------------ helpers
 
     def add_log_message(text: str):
@@ -404,7 +413,7 @@ def main(page: ft.Page):
             width=320,
         )
 
-        settings_path_text = ft.Text(
+        settings_path_text = sized_text(
             f"Settings file: {settings_path}",
             size=12,
             color=ft.Colors.GREY_700,
@@ -447,7 +456,7 @@ def main(page: ft.Page):
             content=ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Text(
+                        sized_text(
                             "Edit app settings and save them to the working directory.",
                             size=13,
                         ),
@@ -455,7 +464,7 @@ def main(page: ft.Page):
                         ft.Container(height=8),
                         auto_save_field,
                         auto_save_format_field,
-                        ft.Text(
+                        sized_text(
                             "Sensitive fields (encrypted in file):",
                             size=12,
                             weight=ft.FontWeight.BOLD,
@@ -506,7 +515,10 @@ def main(page: ft.Page):
             modal=True,
             title=ft.Text("Function 1: List Files"),
             content=ft.Container(
-                content=ft.Text(result_text, selectable=True),
+                content=ft.Column(
+                    [ft.Text(result_text, selectable=True)],
+                    scroll=ft.ScrollMode.AUTO,
+                ),
                 width=600,
                 height=400,
             ),
@@ -549,7 +561,10 @@ def main(page: ft.Page):
             modal=True,
             title=ft.Text("Function 2: Count Files by Extension"),
             content=ft.Container(
-                content=ft.Text(result_text, selectable=True),
+                content=ft.Column(
+                    [ft.Text(result_text, selectable=True)],
+                    scroll=ft.ScrollMode.AUTO,
+                ),
                 width=600,
                 height=400,
             ),
@@ -587,7 +602,10 @@ def main(page: ft.Page):
             modal=True,
             title=ft.Text("Function 3: System Info"),
             content=ft.Container(
-                content=ft.Text(result_text, selectable=True),
+                content=ft.Column(
+                    [ft.Text(result_text, selectable=True)],
+                    scroll=ft.ScrollMode.AUTO,
+                ),
                 width=600,
                 height=300,
             ),
@@ -814,18 +832,20 @@ def main(page: ft.Page):
                 # ---- Title
                 ft.Row([
                     ft.Icon(ft.Icons.APARTMENT, size=28, color=ft.Colors.BLUE_700),
-                    ft.Text(
+                    sized_text(
                         "FLAT — Flet Layout Application Template",
                         size=24,
                         weight=ft.FontWeight.BOLD,
+                        expand=True,
                     ),
                 ], spacing=10),
-                ft.Text(
+                sized_text(
                     "A template application with persistent settings, logging, and function management",
                     size=13,
                     color=ft.Colors.GREY_700,
                     italic=True,
                 ),
+                font_size.controls,
                 ft.Divider(height=5),
 
                 # ---- Directories section (collapsible)
@@ -834,7 +854,7 @@ def main(page: ft.Page):
                         controls=[
                             ft.Row(
                                 controls=[
-                                    ft.Text(
+                                    sized_text(
                                         "Directories",
                                         size=18,
                                         weight=ft.FontWeight.BOLD,
@@ -855,7 +875,7 @@ def main(page: ft.Page):
                 ft.Container(
                     content=ft.Column(
                         controls=[
-                            ft.Text(
+                            sized_text(
                                 "File Selection",
                                 size=18,
                                 weight=ft.FontWeight.BOLD,
@@ -889,12 +909,12 @@ def main(page: ft.Page):
                                 controls=[
                                     ft.Column(
                                         controls=[
-                                            ft.Text(
+                                            sized_text(
                                                 "Functions",
                                                 size=18,
                                                 weight=ft.FontWeight.BOLD,
                                             ),
-                                            ft.Text(
+                                            sized_text(
                                                 "Select and execute workflow functions",
                                                 size=12,
                                                 italic=True,
@@ -936,7 +956,7 @@ def main(page: ft.Page):
                         controls=[
                             ft.Row(
                                 controls=[
-                                    ft.Text(
+                                    sized_text(
                                         "Status",
                                         size=18,
                                         weight=ft.FontWeight.BOLD,
@@ -964,7 +984,7 @@ def main(page: ft.Page):
                         controls=[
                             ft.Row(
                                 controls=[
-                                    ft.Text(
+                                    sized_text(
                                         "Log Output",
                                         size=18,
                                         weight=ft.FontWeight.BOLD,

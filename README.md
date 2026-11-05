@@ -13,6 +13,7 @@ FLAT is a production-ready template for building desktop applications with [Flet
 - **File Selection**: Dedicated file picker with persistence (separate from directories)
 - **Status & Log Output**: Professional status display with copy/paste and log management
 - **Proven UI Layout**: Based on OHM's battle-tested interface design
+- **Runtime Font Sizing**: A- / A+ / Reset buttons resize app text and remember your preference
 
 ### Example Functions Included
 - **Function 0** ⚙️: App Settings - Configure application settings with encrypted storage
@@ -59,6 +60,7 @@ No other dependencies required for the base template.
 ```
 FLAT/
 ├── app.py                      # Main application (715 lines - streamlined!)
+├── font_size_control.py         # Portable runtime font-size component
 ├── run.sh                      # macOS/Linux launcher
 ├── run.bat                     # Windows launcher
 ├── build_dmg.sh               # macOS installer builder
@@ -240,6 +242,65 @@ FLAT uses OHM's proven layout structure:
 
 This layout has been refined through real-world use in production applications.
 
+### Adjusting Font Size
+
+Use the **Font size** controls near the top of the window:
+
+- **A-** decreases text size and **A+** increases it in 10-percentage-point steps, clamped to **75%–200%**.
+- **Reset** returns to **100%**.
+- The selected percentage is saved in `~/FLAT-data/persistent.json` and restored at startup, independently of Function 0's per-project settings.
+
+The preference applies to labels, fields, buttons, dropdowns, status/log output, function dialogs, and Markdown help. Larger text can require more scrolling; this changes text size, not window size or system-wide display settings.
+
+Apps created from this updated template inherit the controls. Font sizing lives in the standalone [font_size_control.py](font_size_control.py) module, not in FLAT's function handlers or settings implementation.
+
+### Adding Font Controls to DART, LENS, or Another Derivative
+
+The module targets **Flet 0.25.2 with Material 3 typography**, as used by FLAT. Compatibility with other Flet versions should be tested before adopting it.
+
+1. Copy `font_size_control.py` alongside the derivative's main Python file. It depends only on Flet and the Python standard library; it does not import FLAT, create files, configure logging, or know any app-specific data paths.
+2. Import and initialize the controller inside your `main(page)` function, **after setting up your app's themes and storage but before creating text controls**:
+
+   ```python
+   from font_size_control import FontSizeController
+
+   # Inside main(page), after creating your existing storage object:
+   font_size = FontSizeController(
+       page,
+       load_percent=lambda: storage.get_ui_state("font_scale_percent", "100"),
+       save_percent=lambda value: storage.set_ui_state("font_scale_percent", value),
+   )
+   sized_text = font_size.sized_text
+   ```
+
+   These callbacks use FLAT's existing storage interface as an example. Adapt them to your app's own preference store: `load_percent` takes no arguments and returns a saved percentage (string or integer), while `save_percent` receives a percentage string to persist. Keep each app's existing data folder so preferences remain independent. Storage callbacks should report failures using the app's normal error handling; the module does not suppress exceptions. An optional `logger=logger` argument routes messages through your app's logger.
+
+3. Insert `font_size.controls` into your existing layout, for example:
+
+   ```python
+   page.add(ft.Column([
+       font_size.controls,
+       sized_text("My App", size=24, weight=ft.FontWeight.BOLD),
+       ft.Text("This text inherits the scaled theme automatically."),
+       # Your other controls...
+   ]))
+   ```
+
+4. Replace explicitly sized `ft.Text(..., size=...)` calls with `sized_text(..., size=...)`, including text created later in dialogs. Alternatively, register an existing control once, using its original, unscaled size:
+
+   ```python
+   heading = ft.Text("Results", size=18)
+   font_size.register_text(heading)
+   ```
+
+   Plain `ft.Text()`, fields, buttons, dropdowns, and Markdown inherit the page text theme. Explicit font sizes in other controls or custom Markdown/button styles override that theme and need app-specific adjustments. Make fixed-height result areas scrollable to keep large text accessible.
+
+5. Ensure your packaging includes `font_size_control.py`. FLAT's distribution scripts copy the source folder automatically, so no script changes are needed here. Derivatives with explicit file lists must add the module.
+
+The controller preserves existing light/dark theme settings and custom text styles, scaling from their original sizes rather than compounding changes. Configure themes before creating it; do not overwrite `page.theme` or `page.dark_theme` afterward. `font_size.percent` exposes the current percentage.
+
+After this one-time integration, future font-control updates require replacing only `font_size_control.py` unless its documented interface changes. DART and LENS are not modified by changes in this repository.
+
 ## Building Standalone Packages
 
 ### macOS DMG
@@ -314,6 +375,12 @@ After modifying `app.py`, just rerun:
 ```
 
 The virtual environment and dependencies are cached, so subsequent runs are fast.
+
+Run the component and FLAT integration tests without opening an app window:
+
+```bash
+.venv/bin/python -m unittest discover -s tests -p 'test_font*.py' -v
+```
 
 ### Debugging
 
