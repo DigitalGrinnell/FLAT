@@ -432,6 +432,6 @@ FLAT was created by extracting and generalizing the proven UI framework from OHM
 
 The template's architecture has been refined through real-world production use, ensuring reliability and maintainability.
 
-**Repository**: https://github.com/Digital-Grinnell/FLAT
+**Repository**: https://github.com/DigitalGrinnell/FLAT
 
 Built with ❤️ using [Flet](https://flet.dev) by the Digital.Grinnell team.
